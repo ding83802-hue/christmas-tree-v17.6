@@ -49,9 +49,59 @@
     color: rgba(190, 214, 240, .42); pointer-events: none; z-index: 3;
   }
   .badge {
-    position: fixed; right: 18px; bottom: 16px;
+    position: fixed; right: 18px; top: 14px;
     font-size: 11px; letter-spacing: .16em;
     color: rgba(190, 214, 240, .3); pointer-events: none; z-index: 3;
+  }
+
+  /* 手势控制按钮 */
+  .gesture-btn {
+    position: fixed; right: 18px; bottom: 16px; z-index: 6;
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 10px 16px; border-radius: 999px;
+    border: 1px solid rgba(140, 220, 255, .30);
+    background: linear-gradient(180deg, rgba(26,40,54,.92), rgba(12,20,30,.92));
+    color: #cfeaff; font-size: 13px; letter-spacing: .06em;
+    cursor: pointer; backdrop-filter: blur(10px);
+    box-shadow: 0 8px 26px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06);
+    transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+    font-family: inherit;
+  }
+  .gesture-btn:hover {
+    transform: translateY(-1px);
+    border-color: rgba(140, 220, 255, .6);
+    box-shadow: 0 10px 30px rgba(110, 200, 255, .2);
+  }
+  .gesture-btn.on {
+    border-color: rgba(120, 240, 170, .55);
+    color: #d9ffe6;
+    box-shadow: 0 0 0 1px rgba(120,240,170,.15), 0 10px 26px rgba(80,220,150,.2);
+  }
+  .gesture-btn svg { width: 15px; height: 15px; }
+
+  /* 摄像头预览面板 */
+  .cam-panel {
+    position: fixed; right: 18px; bottom: 74px; z-index: 7;
+    width: 196px;
+    border-radius: 16px; overflow: hidden;
+    background: linear-gradient(180deg, rgba(20,30,42,.96), rgba(8,14,22,.96));
+    border: 1px solid rgba(140, 220, 255, .22);
+    box-shadow: 0 20px 50px rgba(0,0,0,.55);
+    opacity: 0; transform: translateY(-8px) scale(.97); pointer-events: none;
+    transition: opacity .24s ease, transform .24s ease;
+  }
+  .cam-panel.show { opacity: 1; transform: none; pointer-events: auto; }
+  .cam-panel video { display: none; }
+  .cam-panel canvas { display: block; width: 100%; height: auto; background: #05080e; }
+  .cam-panel .cam-status {
+    padding: 8px 10px 9px;
+    font-size: 11px; line-height: 1.5; letter-spacing: .02em;
+    color: rgba(198, 222, 246, .8);
+    border-top: 1px solid rgba(255,255,255,.06);
+  }
+  .cam-panel .cam-dot {
+    display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+    margin-right: 6px; background: #ff6f6f; vertical-align: 1px;
   }
 
   /* 上传按钮 */
@@ -135,7 +185,10 @@
     .ui { top: 3vh; }
     .hint { font-size: 11px; letter-spacing: .06em; bottom: 4vh; }
     .upload-btn { left: 12px; bottom: 12px; padding: 9px 14px; font-size: 12px; }
-    .badge { right: 12px; bottom: 13px; }
+    .gesture-btn { right: 12px; bottom: 12px; padding: 9px 14px; font-size: 12px; }
+    .badge { right: 12px; top: 10px; }
+    .cam-panel { width: 152px; right: 12px; bottom: 62px; }
+    .cam-panel .cam-status { font-size: 10px; }
   }
 </style>
 </head>
@@ -148,6 +201,17 @@
 </div>
 <div class="hint">拖动旋转 · 滚轮放大 · 点灯泡换照片</div>
 <div class="badge">v17.6</div>
+
+<button class="gesture-btn" id="gestureBtn" type="button">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11"/><path d="M12 11V4.5a1.5 1.5 0 0 1 3 0V11"/><path d="M15 11V6.5a1.5 1.5 0 0 1 3 0v6.5"/><path d="M9 11V9a1.5 1.5 0 0 0-3 0v5.5c0 3.6 2.6 6.5 6 6.5h1.2c2.4 0 4.4-1.6 5-3.9l.8-3"/></svg>
+  <span class="cam-label">手势控制</span>
+</button>
+
+<div class="cam-panel" id="camPanel">
+  <canvas id="camCanvas" width="240" height="180"></canvas>
+  <div class="cam-status" id="camStatus"><span class="cam-dot"></span>摄像头未开启</div>
+  <video id="camVideo" playsinline muted autoplay></video>
+</div>
 
 <button class="upload-btn" id="uploadBtn" type="button">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>
@@ -909,7 +973,7 @@
     last = time;
 
     if (!paused) {
-      rot += rotVel * dt + (dragging ? 0 : 0.00012 * dt);
+      rot += rotVel * dt + (dragging || handActive ? 0 : 0.00012 * dt);
       if (!dragging) rotVel *= 0.995;
       rotVel = Math.max(-0.0035, Math.min(0.0035, rotVel));
     } else {
@@ -1143,10 +1207,196 @@
     });
   }
 
+  /* ---------- 手势控制（摄像头） ---------- */
+  var gestureBtn = document.getElementById("gestureBtn");
+  var camLabel = gestureBtn.querySelector(".cam-label");
+  var camPanel = document.getElementById("camPanel");
+  var camCanvas = document.getElementById("camCanvas");
+  var camCtx = camCanvas.getContext("2d");
+  var camStatus = document.getElementById("camStatus");
+  var camVideo = document.getElementById("camVideo");
+
+  var HANDS_CDN = "https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/";
+  var camOn = false, handsModel = null, camStream = null, camLoop = 0;
+  var handActive = false, handPrevX = null, handLostAt = 0;
+
+  function loadScript(src) {
+    return new Promise(function (resolve, reject) {
+      var s = document.createElement("script");
+      s.src = src;
+      s.async = true;
+      s.onload = resolve;
+      s.onerror = function () { reject(new Error("脚本加载失败")); };
+      document.head.appendChild(s);
+    });
+  }
+
+  function setCamStatus(txt, ok) {
+    camStatus.innerHTML = '<span class="cam-dot" style="background:' + (ok ? "#5ef2a0" : "#ff9a6f") + '"></span>' + txt;
+  }
+
+  function dist2(p, q) {
+    var dx = p.x - q.x, dy = p.y - q.y;
+    return Math.sqrt(dx * dx + dy * dy);
+  }
+
+  function showPanel() { camPanel.classList.add("show"); }
+
+  gestureBtn.addEventListener("click", function () {
+    if (camOn) disableCamera();
+    else enableCamera();
+  });
+
+  async function enableCamera() {
+    showPanel();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setCamStatus("当前环境不支持摄像头，请用 https 打开");
+      return;
+    }
+
+    setCamStatus("正在加载手势模型…");
+    try {
+      if (!window.Hands) await loadScript(HANDS_CDN + "hands.js");
+      if (!window.Hands) throw new Error("手势库未就绪");
+    } catch (err) {
+      setCamStatus("手势库加载失败（需联网），可先用手拖拽");
+      return;
+    }
+
+    try {
+      if (!handsModel) {
+        handsModel = new window.Hands({ locateFile: function (f) { return HANDS_CDN + f; } });
+        handsModel.setOptions({
+          maxNumHands: 1,
+          modelComplexity: 0,
+          minDetectionConfidence: 0.6,
+          minTrackingConfidence: 0.5
+        });
+        handsModel.onResults(onHandResults);
+      }
+
+      setCamStatus("正在请求摄像头…");
+      camStream = await navigator.mediaDevices.getUserMedia({
+        video: { width: 640, height: 480, facingMode: "user" },
+        audio: false
+      });
+      camVideo.srcObject = camStream;
+      await camVideo.play();
+
+      camOn = true;
+      gestureBtn.classList.add("on");
+      camLabel.textContent = "关闭手势";
+      setCamStatus("把手掌放进画面：捏合缩放，左右移动旋转", true);
+      pump();
+    } catch (err) {
+      setCamStatus("启动失败：" + (err && err.message ? err.message : "请允许摄像头权限"));
+      stopStream();
+      gestureBtn.classList.remove("on");
+      camLabel.textContent = "手势控制";
+    }
+  }
+
+  function stopStream() {
+    camOn = false;
+    handActive = false;
+    handPrevX = null;
+    clearTimeout(camLoop);
+    if (camStream) {
+      camStream.getTracks().forEach(function (t) { t.stop(); });
+      camStream = null;
+    }
+    camVideo.srcObject = null;
+  }
+
+  function disableCamera() {
+    stopStream();
+    camPanel.classList.remove("show");
+    gestureBtn.classList.remove("on");
+    camLabel.textContent = "手势控制";
+  }
+
+  async function pump() {
+    if (!camOn) return;
+    try {
+      if (camVideo.readyState >= 2 && handsModel) {
+        await handsModel.send({ image: camVideo });
+      }
+    } catch (err) { /* 单帧失败忽略 */ }
+    if (camOn) camLoop = setTimeout(pump, 45);
+  }
+
+  function onHandResults(results) {
+    drawCamPreview(results);
+
+    var lm = results.multiHandLandmarks && results.multiHandLandmarks[0];
+    var now = performance.now();
+
+    if (!lm) {
+      handLostAt = now;
+      handActive = false;
+      handPrevX = null;
+      setCamStatus("没看到手，请把手掌放进画面");
+      return;
+    }
+
+    handActive = true;
+    handLostAt = now;
+
+    var palm = dist2(lm[0], lm[9]) || 1;
+    var pinch = dist2(lm[4], lm[8]) / palm;          // 0.1 捏紧 ~ 0.9 张开
+
+    var cxh = 0;
+    for (var i = 0; i < lm.length; i++) cxh += lm[i].x;
+    cxh /= lm.length;
+
+    if (handPrevX !== null) {
+      var dx = cxh - handPrevX;
+      rot += -dx * 1.3;                              // 镜像：手往右→树往右
+    }
+    handPrevX = cxh;
+
+    var target = 2.0 - Math.min(0.95, Math.max(0.08, pinch)) * 1.3;
+    zoomTarget = Math.max(0.78, Math.min(1.95, target));
+
+    setCamStatus(pinch < 0.35 ? "已识别 · 捏合中（放大）" : "已识别 · 张开手（缩小）", true);
+  }
+
+  function drawCamPreview(results) {
+    var w = camCanvas.width, h = camCanvas.height;
+    camCtx.save();
+    camCtx.setTransform(-1, 0, 0, 1, w, 0);          // 镜像显示
+    if (camVideo.readyState >= 2) camCtx.drawImage(camVideo, 0, 0, w, h);
+    camCtx.restore();
+
+    var lm = results.multiHandLandmarks && results.multiHandLandmarks[0];
+    if (!lm) return;
+
+    for (var i = 0; i < lm.length; i++) {
+      var x = (1 - lm[i].x) * w, y = lm[i].y * h;
+      camCtx.beginPath();
+      camCtx.arc(x, y, 2, 0, Math.PI * 2);
+      camCtx.fillStyle = "rgba(255,224,160,0.9)";
+      camCtx.fill();
+    }
+
+    var a = { x: (1 - lm[4].x) * w, y: lm[4].y * h };
+    var b = { x: (1 - lm[8].x) * w, y: lm[8].y * h };
+    camCtx.strokeStyle = "rgba(120,240,170,0.9)";
+    camCtx.lineWidth = 2;
+    camCtx.beginPath();
+    camCtx.moveTo(a.x, a.y);
+    camCtx.lineTo(b.x, b.y);
+    camCtx.stroke();
+  }
+
   var rTimer = null;
   window.addEventListener("resize", function () {
     clearTimeout(rTimer);
     rTimer = setTimeout(resize, 220);
+  });
+
+  window.addEventListener("pagehide", function () {
+    if (camOn) disableCamera();
   });
 
   resize();
