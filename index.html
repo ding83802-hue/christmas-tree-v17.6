@@ -984,7 +984,7 @@
       if (!n.dia || n.dia < 10) continue;
       var dx2 = mx - n.sx, dy2 = my - n.sy;
       var dist = Math.sqrt(dx2 * dx2 + dy2 * dy2);
-      if (dist < Math.max(n.dia * 0.5, 10) && dist < best) {
+      if (dist < Math.max(n.dia * 0.5, 16) && dist < best) {
         best = dist;
         hit = n;
       }
