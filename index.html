@@ -44,7 +44,7 @@
     color: rgba(214, 232, 255, .55);
   }
   .hint {
-    position: fixed; left: 50%; bottom: 4.5vh; transform: translateX(-50%);
+    position: fixed; left: 50%; bottom: 68px; transform: translateX(-50%);
     font-size: 12px; letter-spacing: .14em; white-space: nowrap;
     color: rgba(190, 214, 240, .42); pointer-events: none; z-index: 3;
   }
@@ -104,9 +104,12 @@
     margin-right: 6px; background: #ff6f6f; vertical-align: 1px;
   }
 
-  /* 上传按钮 */
-  .upload-btn {
+  /* 上传 / 铺满 工具按钮 */
+  .tool-row {
     position: fixed; left: 18px; bottom: 16px; z-index: 6;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .upload-btn, .fill-btn {
     display: inline-flex; align-items: center; gap: 8px;
     padding: 10px 16px; border-radius: 999px;
     border: 1px solid rgba(255, 214, 140, .32);
@@ -117,13 +120,35 @@
     transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
     font-family: inherit;
   }
-  .upload-btn:hover {
+  .upload-btn:hover, .fill-btn:hover {
     transform: translateY(-1px);
     border-color: rgba(255, 214, 140, .6);
     box-shadow: 0 10px 30px rgba(255,170,90,.22);
   }
-  .upload-btn:active { transform: translateY(0); }
-  .upload-btn svg { width: 15px; height: 15px; }
+  .upload-btn:active, .fill-btn:active { transform: translateY(0); }
+  .upload-btn svg, .fill-btn svg { width: 15px; height: 15px; }
+  .fill-btn {
+    border-color: rgba(255, 190, 120, .42);
+    background: linear-gradient(180deg, rgba(64,44,24,.92), rgba(30,20,12,.92));
+  }
+  .fill-btn.empty { opacity: .55; }
+  .fill-btn .count {
+    font-size: 11px; letter-spacing: .04em;
+    color: rgba(255, 226, 176, .7);
+    min-width: 8px;
+  }
+
+  /* 轻提示 */
+  .toast {
+    position: fixed; left: 50%; bottom: 17vh; transform: translateX(-50%) translateY(6px);
+    padding: 9px 16px; border-radius: 999px;
+    background: rgba(12, 20, 30, .95);
+    border: 1px solid rgba(255, 214, 140, .28);
+    color: #ffe9c6; font-size: 12.5px; letter-spacing: .04em; white-space: nowrap;
+    opacity: 0; pointer-events: none; z-index: 9;
+    transition: opacity .2s ease, transform .2s ease;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
   /* 灯箱 */
   .lightbox {
@@ -183,8 +208,9 @@
   }
   @media (max-width: 520px) {
     .ui { top: 3vh; }
-    .hint { font-size: 11px; letter-spacing: .06em; bottom: 4vh; }
-    .upload-btn { left: 12px; bottom: 12px; padding: 9px 14px; font-size: 12px; }
+    .hint { font-size: 11px; letter-spacing: .04em; bottom: 62px; }
+    .tool-row { left: 12px; bottom: 12px; gap: 6px; }
+    .upload-btn, .fill-btn { padding: 9px 12px; font-size: 12px; }
     .gesture-btn { right: 12px; bottom: 12px; padding: 9px 14px; font-size: 12px; }
     .badge { right: 12px; top: 10px; }
     .cam-panel { width: 152px; right: 12px; bottom: 62px; }
@@ -199,7 +225,7 @@
   <h1>Merry Christmas</h1>
   <p class="sub">2 0 2 6 · 圣 诞 快 乐</p>
 </div>
-<div class="hint">拖动旋转 · 滚轮放大 · 点灯泡换照片</div>
+<div class="hint">拖动旋转 · 滚轮放大 · 点灯泡换照片 · 手势捏一下放大</div>
 <div class="badge">v17.6</div>
 
 <button class="gesture-btn" id="gestureBtn" type="button">
@@ -213,10 +239,18 @@
   <video id="camVideo" playsinline muted autoplay></video>
 </div>
 
-<button class="upload-btn" id="uploadBtn" type="button">
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>
-  上传照片
-</button>
+<div class="tool-row">
+  <button class="upload-btn" id="uploadBtn" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>
+    上传照片
+  </button>
+  <button class="fill-btn empty" id="fillBtn" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l1.7 4.6 4.6 1.7-4.6 1.7L12 16.1l-1.7-4.6L5.7 9.8l4.6-1.7z"/><path d="M18.2 15.2l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg>
+    一键铺满<span class="count" id="poolCount"></span>
+  </button>
+</div>
+
+<div class="toast" id="toast"></div>
 
 <div class="lightbox" id="lightbox">
   <div class="lb-card">
@@ -303,8 +337,6 @@
 
   /* ---------- 照片缩略图 ---------- */
   var PHOTO_PX = 260;
-  var userThumbs = {};        // 内存缓存：slot -> 圆形缩略图 canvas
-  var userSrc = {};           // 内存缓存：slot -> dataURL
 
   function squareCanvas(img, size) {
     var c = document.createElement("canvas");
@@ -593,8 +625,9 @@
         ang: ang, r: r, y: y,
         d: 0.112 + ((i % 4) * 0.013),
         tw: (i * 1.7) % (Math.PI * 2),
-        thumb: userThumbs[i] || buildDefaultPhoto(i),
-        user: !!userThumbs[i],
+        thumb: buildDefaultPhoto(i),
+        user: false,
+        poolIdx: -1,
         sx: 0, sy: 0, dia: 0, z: 0
       });
     }
@@ -1005,6 +1038,7 @@
     drawSnow(dt, false);
     drawPoints(time);
     drawPhotos(time);
+    drawHandOverlay(time);
     drawStar(time);
     drawSnow(dt, true);
     drawBurst(dt);
@@ -1075,12 +1109,50 @@
   });
 
   /* ---------- 上传 / 存储 ---------- */
-  var STORAGE_KEY = "ctv176.photos.v1";
+  var STORAGE_KEY = "ctv176.photos.v2";
   var fileInput = document.getElementById("fileInput");
   var lb = document.getElementById("lightbox");
   var lbImg = document.getElementById("lbImg");
+  var fillBtn = document.getElementById("fillBtn");
+  var poolCountEl = document.getElementById("poolCount");
+  var toastEl = document.getElementById("toast");
   var activeNode = null;
   var nextSlot = 0;
+  var photoPool = [];              // 上传过的照片池 {src, thumb, sq}
+  var MAX_POOL = 24;
+  var toastTimer = 0;
+
+  function flash(msg) {
+    if (!toastEl) return;
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 2400);
+  }
+
+  function poolList() {
+    var out = [];
+    for (var i = 0; i < photoPool.length; i++) {
+      if (photoPool[i]) out.push({ p: photoPool[i], idx: i });
+    }
+    return out;
+  }
+
+  function updatePoolLabel() {
+    var n = poolList().length;
+    if (poolCountEl) poolCountEl.textContent = n ? String(n) : "";
+    if (fillBtn) fillBtn.classList.toggle("empty", !n);
+  }
+
+  function addToPool(sq, thumb, src) {
+    for (var i = 0; i < photoPool.length; i++) {
+      if (photoPool[i] && photoPool[i].src === src) return i;
+    }
+    if (poolList().length >= MAX_POOL) return -1;
+    photoPool.push({ src: src, thumb: thumb, sq: sq });
+    updatePoolLabel();
+    return photoPool.length - 1;
+  }
 
   function openLightbox(node) {
     activeNode = node;
@@ -1110,6 +1182,26 @@
     fileInput.click();
   });
 
+  fillBtn.addEventListener("click", fillAll);
+
+  // 一键把照片池循环铺满所有灯泡（照片按顺序重复使用）
+  function fillAll() {
+    var list = poolList();
+    if (!list.length) {
+      flash("先上传几张照片，再一键铺满");
+      return;
+    }
+    for (var i = 0; i < photoNodes.length; i++) {
+      var e = list[i % list.length];
+      var node = photoNodes[i];
+      node.thumb = e.p.thumb;
+      node.user = true;
+      node.poolIdx = e.idx;
+    }
+    savePhotos();
+    flash("已用 " + list.length + " 张照片铺满 " + photoNodes.length + " 颗灯泡");
+  }
+
   fileInput.addEventListener("change", function () {
     var files = Array.prototype.slice.call(fileInput.files || []);
     if (!files.length) return;
@@ -1125,22 +1217,24 @@
           var masked = maskPhoto(sq, PHOTO_PX);
           var srcUrl = sq.toDataURL("image/jpeg", 0.70);
 
-          var node, idx;
+          var pIdx = addToPool(sq, masked, srcUrl);
+          if (pIdx < 0) {
+            flash("最多存 " + MAX_POOL + " 张照片，先换个小的吧");
+            return;
+          }
+
+          var node;
           if (target) {
             node = target;
-            idx = photoNodes.indexOf(node);
             target = null;          // 单张指定：只用第一张
           } else {
-            var picked = pickSlot();
-            node = picked.node;
-            idx = picked.idx;
+            node = pickSlot();
           }
           node.thumb = masked;
           node.user = true;
-          node._src = srcUrl;
-          userThumbs[idx] = masked;
-          userSrc[idx] = srcUrl;
+          node.poolIdx = pIdx;
           savePhotos();
+
           if (lb.classList.contains("show") && activeNode === node) {
             lbImg.src = masked.toDataURL("image/jpeg", 0.85);
           }
@@ -1160,48 +1254,72 @@
       var p = photoNodes[(nextSlot + i) % photoNodes.length];
       if (!p.user) {
         nextSlot = (nextSlot + i + 1) % photoNodes.length;
-        return { node: p, idx: photoNodes.indexOf(p) };
+        return p;
       }
     }
     var p2 = photoNodes[nextSlot % photoNodes.length];
     nextSlot = (nextSlot + 1) % photoNodes.length;
-    return { node: p2, idx: photoNodes.indexOf(p2) };
+    return p2;
   }
 
   function savePhotos() {
     try {
-      var data = {};
+      var urls = [];
+      for (var i = 0; i < photoPool.length; i++) urls.push(photoPool[i] ? photoPool[i].src : null);
+      var slots = {};
       photoNodes.forEach(function (n, i) {
-        if (!n.user) return;
-        data[i] = userSrc[i] || n._src || "";
+        if (n.user && n.poolIdx >= 0 && urls[n.poolIdx]) slots[i] = n.poolIdx;
       });
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ pool: urls, slots: slots }));
     } catch (err) { /* 超出配额时忽略 */ }
   }
 
   function restorePhotos() {
     var raw = null;
     try { raw = localStorage.getItem(STORAGE_KEY); } catch (err) { raw = null; }
-    if (!raw) return;
+    if (!raw) { updatePoolLabel(); return; }
 
     var data;
-    try { data = JSON.parse(raw); } catch (err) { return; }
+    try { data = JSON.parse(raw); } catch (err) { updatePoolLabel(); return; }
 
-    Object.keys(data).forEach(function (k) {
-      var idx = parseInt(k, 10);
-      var url = data[k];
-      var node = photoNodes[idx];
-      if (!node || !url) return;
+    var urls = data.pool || [];
+    var slots = data.slots || {};
+    var total = 0;
 
+    photoPool = new Array(urls.length);
+    for (var u = 0; u < urls.length; u++) if (urls[u]) total++;
+    if (!total) { updatePoolLabel(); return; }
+
+    var loaded = 0;
+    function applySlots() {
+      for (var key in slots) {
+        var idx = parseInt(key, 10), pIdx = slots[key];
+        var node = photoNodes[idx], p = photoPool[pIdx];
+        if (node && p) {
+          node.thumb = p.thumb;
+          node.user = true;
+          node.poolIdx = pIdx;
+        }
+      }
+      updatePoolLabel();
+      var cur = activeNode;
+      if (cur && lb.classList.contains("show") && cur.poolIdx >= 0 && photoPool[cur.poolIdx]) {
+        lbImg.src = photoPool[cur.poolIdx].sq.toDataURL("image/jpeg", 0.85);
+      }
+    }
+
+    urls.forEach(function (url, idx) {
+      if (!url) return;
       var im = new Image();
       im.onload = function () {
         var sq = squareCanvas(im, PHOTO_PX);
-        var masked = maskPhoto(sq, PHOTO_PX);
-        node.thumb = masked;
-        node.user = true;
-        node._src = url;
-        userThumbs[idx] = masked;
-        userSrc[idx] = url;
+        photoPool[idx] = { src: url, thumb: maskPhoto(sq, PHOTO_PX), sq: sq };
+        loaded++;
+        if (loaded >= total) applySlots();
+      };
+      im.onerror = function () {
+        loaded++;
+        if (loaded >= total) applySlots();
       };
       im.src = url;
     });
@@ -1219,6 +1337,10 @@
   var HANDS_CDN = "https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/";
   var camOn = false, handsModel = null, camStream = null, camLoop = 0;
   var handActive = false, handPrevX = null, handLostAt = 0;
+  // 手势点击：手掌在屏幕上的光标 + 捏合点击判定
+  var handCursor = { x: 0, y: 0, has: false };
+  var focusNode = null;
+  var pinchClosed = false, pinchClosedAt = 0;
 
   function loadScript(src) {
     return new Promise(function (resolve, reject) {
@@ -1335,6 +1457,9 @@
       handLostAt = now;
       handActive = false;
       handPrevX = null;
+      handCursor.has = false;
+      focusNode = null;
+      pinchClosed = false;
       setCamStatus("没看到手，请把手掌放进画面");
       return;
     }
@@ -1358,7 +1483,90 @@
     var target = 2.0 - Math.min(0.95, Math.max(0.08, pinch)) * 1.3;
     zoomTarget = Math.max(0.78, Math.min(1.95, target));
 
-    setCamStatus(pinch < 0.35 ? "已识别 · 捏合中（放大）" : "已识别 · 张开手（缩小）", true);
+    // 手掌心映射成屏幕光标（镜像 + 适度放大活动范围）
+    var px = 1 - lm[9].x, py = lm[9].y;
+    var tX = W * 0.5 + (px - 0.5) * W * 1.30;
+    var tY = H * 0.5 + (py - 0.5) * H * 1.30;
+    tX = Math.max(10, Math.min(W - 10, tX));
+    tY = Math.max(10, Math.min(H - 10, tY));
+    if (!handCursor.has) {
+      handCursor.x = tX;
+      handCursor.y = tY;
+    } else {
+      handCursor.x += (tX - handCursor.x) * 0.32;
+      handCursor.y += (tY - handCursor.y) * 0.32;
+    }
+    handCursor.has = true;
+
+    // 光标附近最近的一颗灯泡作为待点击目标
+    focusNode = null;
+    var bestAhead = 34;
+    for (var fi = 0; fi < photoNodes.length; fi++) {
+      var fn = photoNodes[fi];
+      if (!fn.dia || fn.dia < 8) continue;
+      var ddx = handCursor.x - fn.sx, ddy = handCursor.y - fn.sy;
+      var dd = Math.sqrt(ddx * ddx + ddy * ddy) - fn.dia * 0.5;
+      if (dd < bestAhead) { bestAhead = dd; focusNode = fn; }
+    }
+
+    // 捏一下 → 点击（快捏快放，间隔短才算点击）
+    if (pinch < 0.26) {
+      if (!pinchClosed) { pinchClosed = true; pinchClosedAt = now; }
+    } else if (pinch > 0.42) {
+      if (pinchClosed) {
+        pinchClosed = false;
+        if (now - pinchClosedAt < 480) handClick();
+      }
+    }
+
+    if (lb.classList.contains("show")) setCamStatus("已识别 · 再次捏合收起大图", true);
+    else if (focusNode) setCamStatus("已识别 · 对准灯泡，捏一下放大", true);
+    else setCamStatus("已识别 · 张开手缩小，捏合放大", true);
+  }
+
+  // 手势点击：聚焦的灯泡放大，否则撒一把光尘
+  function handClick() {
+    if (lb.classList.contains("show")) {
+      closeLightbox();
+      return;
+    }
+    if (focusNode) openLightbox(focusNode);
+    else spawnBurst();
+    handCursor.has = false;      // 光标闪一下，给个反馈
+    setTimeout(function () { handCursor.has = camOn && handActive; }, 260);
+  }
+
+  // 画手势光标 + 聚焦光环
+  function drawHandOverlay(time) {
+    if (!handCursor.has) return;
+
+    if (focusNode) {
+      var r = Math.max(20, focusNode.dia * 0.80);
+      var a = 0.55 + 0.22 * Math.sin(time * 0.007);
+      ctx.save();
+      ctx.strokeStyle = "rgba(255,226,160," + a.toFixed(3) + ")";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(focusNode.sx, focusNode.sy, r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,0.30)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(focusNode.sx, focusNode.sy, r + 4, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    var x = handCursor.x, y = handCursor.y;
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    ctx.drawImage(SPR.white, x - 9, y - 9, 18, 18);
+    ctx.globalCompositeOperation = "source-over";
+    ctx.beginPath();
+    ctx.arc(x, y, 3.2, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(255,255,255,0.95)";
+    ctx.fill();
+    ctx.restore();
   }
 
   function drawCamPreview(results) {
