@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#03060f">
-<title>🎄 Christmas Tree v17.6</title>
-<meta name="description" content="A glowing 3D Christmas tree made with pure Canvas — drag to rotate, click to make a wish.">
+<title>🎄 Christmas Tree v17.6 · 照片树</title>
+<meta name="description" content="A glowing 3D Christmas tree where every bauble is a photo you can upload and replace — pure Canvas, single file.">
 <style>
   * { box-sizing: border-box; }
   html, body {
@@ -21,7 +21,7 @@
   #scene.dragging { cursor: grabbing; }
 
   .ui {
-    position: fixed; left: 50%; top: 6vh; transform: translateX(-50%);
+    position: fixed; left: 50%; top: 4vh; transform: translateX(-50%);
     text-align: center; pointer-events: none; z-index: 3;
     animation: floaty 6s ease-in-out infinite;
   }
@@ -44,8 +44,8 @@
     color: rgba(214, 232, 255, .55);
   }
   .hint {
-    position: fixed; left: 50%; bottom: 5vh; transform: translateX(-50%);
-    font-size: 12px; letter-spacing: .18em; white-space: nowrap;
+    position: fixed; left: 50%; bottom: 4.5vh; transform: translateX(-50%);
+    font-size: 12px; letter-spacing: .14em; white-space: nowrap;
     color: rgba(190, 214, 240, .42); pointer-events: none; z-index: 3;
   }
   .badge {
@@ -53,13 +53,89 @@
     font-size: 11px; letter-spacing: .16em;
     color: rgba(190, 214, 240, .3); pointer-events: none; z-index: 3;
   }
+
+  /* 上传按钮 */
+  .upload-btn {
+    position: fixed; left: 18px; bottom: 16px; z-index: 6;
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 10px 16px; border-radius: 999px;
+    border: 1px solid rgba(255, 214, 140, .32);
+    background: linear-gradient(180deg, rgba(30,42,58,.92), rgba(16,24,36,.92));
+    color: #ffe6b8; font-size: 13px; letter-spacing: .06em;
+    cursor: pointer; backdrop-filter: blur(10px);
+    box-shadow: 0 8px 26px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06);
+    transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+    font-family: inherit;
+  }
+  .upload-btn:hover {
+    transform: translateY(-1px);
+    border-color: rgba(255, 214, 140, .6);
+    box-shadow: 0 10px 30px rgba(255,170,90,.22);
+  }
+  .upload-btn:active { transform: translateY(0); }
+  .upload-btn svg { width: 15px; height: 15px; }
+
+  /* 灯箱 */
+  .lightbox {
+    position: fixed; inset: 0; z-index: 10;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(2, 6, 12, .78);
+    backdrop-filter: blur(6px);
+    opacity: 0; pointer-events: none;
+    transition: opacity .22s ease;
+  }
+  .lightbox.show { opacity: 1; pointer-events: auto; }
+  .lb-card {
+    width: min(84vw, 420px);
+    padding: 18px 18px 14px;
+    border-radius: 22px;
+    background: linear-gradient(180deg, rgba(26,36,50,.98), rgba(12,18,28,.98));
+    border: 1px solid rgba(255, 214, 140, .22);
+    box-shadow: 0 30px 80px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.06);
+    transform: scale(.94); transition: transform .26s cubic-bezier(.2,.9,.3,1);
+    text-align: center;
+  }
+  .lightbox.show .lb-card { transform: scale(1); }
+  .lb-frame {
+    width: 100%; aspect-ratio: 1 / 1;
+    border-radius: 16px; overflow: hidden;
+    background: #060b14;
+    box-shadow: 0 0 0 1px rgba(255,255,255,.06), 0 12px 40px rgba(0,0,0,.5) inset;
+  }
+  .lb-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .lb-tip {
+    margin: 12px 0 14px; font-size: 12px; letter-spacing: .1em;
+    color: rgba(200, 220, 244, .5);
+  }
+  .lb-actions { display: flex; gap: 10px; }
+  .lb-actions button {
+    flex: 1; padding: 12px 8px; border-radius: 12px; cursor: pointer;
+    font-size: 13px; letter-spacing: .08em; font-family: inherit;
+    transition: filter .18s ease, transform .18s ease;
+  }
+  .lb-actions .primary {
+    border: 0; color: #2a1a04;
+    background: linear-gradient(180deg, #ffe3a5, #ffc86b);
+    box-shadow: 0 6px 18px rgba(255,180,90,.28);
+  }
+  .lb-actions .ghost {
+    border: 1px solid rgba(255,255,255,.14);
+    background: rgba(255,255,255,.05);
+    color: rgba(225,236,250,.85);
+  }
+  .lb-actions button:hover { filter: brightness(1.06); transform: translateY(-1px); }
+
+  #fileInput { display: none; }
+
   @keyframes floaty {
     0%, 100% { transform: translateX(-50%) translateY(0); }
     50%      { transform: translateX(-50%) translateY(-8px); }
   }
   @media (max-width: 520px) {
-    .ui { top: 5vh; }
-    .hint { font-size: 11px; letter-spacing: .1em; }
+    .ui { top: 3vh; }
+    .hint { font-size: 11px; letter-spacing: .06em; bottom: 4vh; }
+    .upload-btn { left: 12px; bottom: 12px; padding: 9px 14px; font-size: 12px; }
+    .badge { right: 12px; bottom: 13px; }
   }
 </style>
 </head>
@@ -70,8 +146,26 @@
   <h1>Merry Christmas</h1>
   <p class="sub">2 0 2 6 · 圣 诞 快 乐</p>
 </div>
-<div class="hint">拖动旋转 · 滚轮缩放 · 轻点许愿</div>
+<div class="hint">拖动旋转 · 滚轮放大 · 点灯泡换照片</div>
 <div class="badge">v17.6</div>
+
+<button class="upload-btn" id="uploadBtn" type="button">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>
+  上传照片
+</button>
+
+<div class="lightbox" id="lightbox">
+  <div class="lb-card">
+    <div class="lb-frame"><img id="lbImg" alt="圣诞树上的照片"></div>
+    <p class="lb-tip">这颗灯泡上的照片 · 可随时更换</p>
+    <div class="lb-actions">
+      <button class="primary" id="lbReplace" type="button">更换这张照片</button>
+      <button class="ghost" id="lbClose" type="button">关闭</button>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="fileInput" accept="image/*" multiple>
 
 <script>
 (function () {
@@ -81,7 +175,8 @@
   var ctx = cv.getContext("2d");
 
   var W = 0, H = 0, DPR = 1, cx = 0, cy = 0, S = 0;
-  var zoom = 1, rot = 0, rotVel = 0.00018, dragging = false;
+  var zoom = 1, zoomTarget = 1, rot = 0, rotVel = 0.00018;
+  var dragging = false, paused = false;
 
   /* ---------- 颜色工具 ---------- */
   function rgbOf(hex) {
@@ -121,33 +216,219 @@
 
   /* ---------- 场景参数 ---------- */
   var TREE = {
-    top: 1.20,        // 树顶 y
-    bottom: -1.08,    // 树底 y
-    radius: 0.86,     // 底面半径
-    strands: 10,      // 螺旋灯带数量
-    perStrand: 58      // 每条灯带上的灯珠数
+    top: 1.20,
+    bottom: -1.08,
+    radius: 0.86,
+    strands: 10,
+    perStrand: 58
   };
   var FOCAL = 4.4;
+  var PHOTO_SLOTS = 72;       // 照片灯泡数量
 
   var strandLights = [];
   var ornaments = [];
   var trunkLights = [];
+  var photoNodes = [];
   var snow = [];
   var burst = [];
-  var stars = [];       // 背景星点（烘焙进背景）
+  var stars = [];
   var bgCanvas = document.createElement("canvas");
 
   var strandPalette = ["green", "green", "gold", "green", "white", "green", "gold"];
   var ornamentPalette = ["red", "gold", "blue", "white", "purple", "ember"];
 
+  /* ---------- 照片缩略图 ---------- */
+  var PHOTO_PX = 260;
+  var userThumbs = {};        // 内存缓存：slot -> 圆形缩略图 canvas
+  var userSrc = {};           // 内存缓存：slot -> dataURL
+
+  function squareCanvas(img, size) {
+    var c = document.createElement("canvas");
+    c.width = c.height = size;
+    var g = c.getContext("2d");
+    var s = Math.min(img.width, img.height);
+    g.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, size, size);
+    return c;
+  }
+
+  function maskPhoto(src, size) {
+    var c = document.createElement("canvas");
+    c.width = c.height = size;
+    var g = c.getContext("2d");
+    var r = size / 2;
+
+    g.save();
+    g.beginPath();
+    g.arc(r, r, r - 1, 0, Math.PI * 2);
+    g.clip();
+    g.drawImage(src, 0, 0, size, size);
+    // 暖色高光
+    var lg = g.createLinearGradient(0, 0, 0, size);
+    lg.addColorStop(0, "rgba(255,225,180,0.14)");
+    lg.addColorStop(0.55, "rgba(255,200,140,0.02)");
+    lg.addColorStop(1, "rgba(255,150,80,0.16)");
+    g.fillStyle = lg;
+    g.fillRect(0, 0, size, size);
+    g.restore();
+
+    // 金属圈
+    g.beginPath();
+    g.arc(r, r, r - 2, 0, Math.PI * 2);
+    g.lineWidth = Math.max(1.6, size * 0.016);
+    g.strokeStyle = "rgba(255,232,180,0.92)";
+    g.stroke();
+    g.beginPath();
+    g.arc(r, r, r - 5, 0, Math.PI * 2);
+    g.lineWidth = Math.max(1, size * 0.008);
+    g.strokeStyle = "rgba(255,255,255,0.16)";
+    g.stroke();
+
+    return c;
+  }
+
+  // 默认占位“照片”：程序生成的冬夜小景
+  function defaultSquare(seed) {
+    var size = PHOTO_PX;
+    var c = document.createElement("canvas");
+    c.width = c.height = size;
+    var g = c.getContext("2d");
+
+    var pals = [
+      ["#123358", "#1d5170", "#2b7a86"],
+      ["#241a44", "#3a2a63", "#53407e"],
+      ["#0f2b33", "#185158", "#1f6f64"],
+      ["#2a1822", "#40243a", "#57303f"],
+      ["#0f2438", "#173d5c", "#21587a"],
+      ["#16233a", "#23405a", "#2d5c63"]
+    ];
+    var p = pals[seed % pals.length];
+
+    var lg = g.createLinearGradient(0, 0, 0, size);
+    lg.addColorStop(0, p[0]);
+    lg.addColorStop(0.55, p[1]);
+    lg.addColorStop(1, p[2]);
+    g.fillStyle = lg;
+    g.fillRect(0, 0, size, size);
+
+    // 月亮 / 光斑
+    var mx = 40 + ((seed * 47) % 150);
+    var my = 34 + ((seed * 31) % 80);
+    var mg = g.createRadialGradient(mx, my, 0, mx, my, 74);
+    mg.addColorStop(0, "rgba(255,252,236,1)");
+    mg.addColorStop(0.20, "rgba(255,236,190,0.62)");
+    mg.addColorStop(0.58, "rgba(255,210,150,0.18)");
+    mg.addColorStop(1, "rgba(255,190,120,0)");
+    g.fillStyle = mg;
+    g.beginPath();
+    g.arc(mx, my, 74, 0, Math.PI * 2);
+    g.fill();
+    g.beginPath();
+    g.arc(mx, my, 13, 0, Math.PI * 2);
+    g.fillStyle = "rgba(255,254,244,0.98)";
+    g.fill();
+
+    // 星点
+    for (var i = 0; i < 30; i++) {
+      var x = (Math.random() * size) | 0;
+      var y = (Math.random() * size * 0.78) | 0;
+      g.beginPath();
+      g.arc(x, y, Math.random() * 1.7 + 0.4, 0, Math.PI * 2);
+      g.fillStyle = "rgba(210,232,255," + (0.2 + Math.random() * 0.6).toFixed(2) + ")";
+      g.fill();
+    }
+
+    // 杉树剪影
+    var baseY = size * 0.80;
+    var trees = [
+      [size * 0.22, size * 0.30, size * 0.13],
+      [size * 0.55, size * 0.36, size * 0.16],
+      [size * 0.80, size * 0.24, size * 0.11]
+    ];
+    for (var t = 0; t < trees.length; t++) {
+      var tx = trees[t][0], th = trees[t][1], tw = trees[t][2];
+      g.beginPath();
+      g.moveTo(tx, baseY - th);
+      g.lineTo(tx - tw * 0.5, baseY);
+      g.lineTo(tx + tw * 0.5, baseY);
+      g.closePath();
+      g.fillStyle = "rgba(6,22,20,0.85)";
+      g.fill();
+      g.beginPath();
+      g.moveTo(tx, baseY - th * 0.72);
+      g.lineTo(tx - tw * 0.42, baseY - th * 0.10);
+      g.lineTo(tx + tw * 0.42, baseY - th * 0.10);
+      g.closePath();
+      g.fillStyle = "rgba(8,30,26,0.75)";
+      g.fill();
+    }
+
+    // 雪地
+    var sg = g.createLinearGradient(0, baseY - 6, 0, size);
+    sg.addColorStop(0, "rgba(228,242,255,0.82)");
+    sg.addColorStop(0.5, "rgba(196,222,244,0.55)");
+    sg.addColorStop(1, "rgba(150,186,214,0.28)");
+    g.beginPath();
+    g.moveTo(0, baseY);
+    g.bezierCurveTo(size * 0.32, baseY - 14, size * 0.68, baseY + 8, size, baseY - 4);
+    g.lineTo(size, size);
+    g.lineTo(0, size);
+    g.closePath();
+    g.fillStyle = sg;
+    g.fill();
+
+    // 近景暖色散景（圣诞灯的经典味道）
+    var warmCols = ["rgba(255,214,150,", "rgba(255,168,96,", "rgba(180,226,255,", "rgba(255,238,190,", "rgba(198,160,255,"];
+    for (var b = 0; b < 16; b++) {
+      var bx = Math.random() * size;
+      var by = size * 0.30 + Math.random() * size * 0.62;
+      var br = Math.random() * 16 + 5;
+      var bg2 = g.createRadialGradient(bx, by, 0, bx, by, br);
+      var wc = warmCols[(Math.random() * warmCols.length) | 0];
+      bg2.addColorStop(0, wc + "0.95)");
+      bg2.addColorStop(0.35, wc + "0.55)");
+      bg2.addColorStop(1, wc + "0)");
+      g.fillStyle = bg2;
+      g.beginPath();
+      g.arc(bx, by, br, 0, Math.PI * 2);
+      g.fill();
+    }
+
+    // 细雪
+    for (var s2 = 0; s2 < 40; s2++) {
+      var sx2 = Math.random() * size;
+      var sy2 = Math.random() * size;
+      g.beginPath();
+      g.arc(sx2, sy2, Math.random() * 1.3 + 0.35, 0, Math.PI * 2);
+      g.fillStyle = "rgba(255,255,255," + (0.25 + Math.random() * 0.5).toFixed(2) + ")";
+      g.fill();
+    }
+
+    // 提亮，让缩到小尺寸时也能看清
+    g.globalCompositeOperation = "lighter";
+    var ex = g.createLinearGradient(0, 0, 0, size);
+    ex.addColorStop(0, "rgba(96,132,176,0.20)");
+    ex.addColorStop(0.62, "rgba(80,104,126,0.10)");
+    ex.addColorStop(1, "rgba(140,104,66,0.14)");
+    g.fillStyle = ex;
+    g.fillRect(0, 0, size, size);
+    g.globalCompositeOperation = "source-over";
+
+    return c;
+  }
+
+  function buildDefaultPhoto(seed) {
+    return maskPhoto(defaultSquare(seed), PHOTO_PX);
+  }
+
+  /* ---------- 建场景 ---------- */
   function buildScene() {
     strandLights = [];
     ornaments = [];
     trunkLights = [];
+    photoNodes = [];
 
     var i, s, t, ang, r, y, col;
 
-    // 螺旋灯带
     for (s = 0; s < TREE.strands; s++) {
       var off = (s / TREE.strands) * Math.PI * 2;
       for (i = 0; i < TREE.perStrand; i++) {
@@ -157,7 +438,7 @@
         y = TREE.top - t * (TREE.top - TREE.bottom);
         col = strandPalette[(s + i * 3) % strandPalette.length];
         strandLights.push({
-          ang: ang, r: r, y: y, si: s, ti: t,
+          ang: ang, r: r, y: y,
           size: 1.05 + Math.random() * 0.75,
           color: col,
           alpha: 0.52 + Math.random() * 0.30,
@@ -167,9 +448,8 @@
       }
     }
 
-    // 挂饰大灯泡
-    for (i = 0; i < 120; i++) {
-      t = Math.pow(Math.random(), 0.72);           // 偏下分布
+    for (i = 0; i < 36; i++) {
+      t = Math.pow(Math.random(), 0.72);
       ang = Math.random() * Math.PI * 2;
       r = TREE.radius * Math.pow(t, 1.12) * (0.90 + Math.random() * 0.12);
       y = TREE.top - t * (TREE.top - TREE.bottom);
@@ -183,7 +463,6 @@
       });
     }
 
-    // 树干
     for (i = 0; i < 46; i++) {
       t = Math.random();
       ang = Math.random() * Math.PI * 2;
@@ -199,20 +478,34 @@
       });
     }
 
-    // 雪花
+    // 照片灯泡：沿树面均匀铺开
+    for (i = 0; i < PHOTO_SLOTS; i++) {
+      var base = (i + 0.5) / PHOTO_SLOTS;
+      t = 0.08 + base * 0.90;
+      ang = (i * 2.39996) % (Math.PI * 2);        // 黄金角，避免扎堆
+      r = TREE.radius * Math.pow(t, 1.12) * (0.86 + ((i % 3) * 0.055));
+      y = TREE.top - t * (TREE.top - TREE.bottom);
+      photoNodes.push({
+        ang: ang, r: r, y: y,
+        d: 0.112 + ((i % 4) * 0.013),
+        tw: (i * 1.7) % (Math.PI * 2),
+        thumb: userThumbs[i] || buildDefaultPhoto(i),
+        user: !!userThumbs[i],
+        sx: 0, sy: 0, dia: 0, z: 0
+      });
+    }
+
     var snowCount = window.innerWidth < 620 ? 140 : 300;
     snow = [];
-    for (i = 0; i < snowCount; i++) {
-      snow.push(makeFlake(true));
-    }
+    for (i = 0; i < snowCount; i++) snow.push(makeFlake(true));
     burst = [];
   }
 
   function makeFlake(anywhere) {
     return {
-      x: Math.random() * 2 - 1,                 // -1..1 归一化横向
+      x: Math.random() * 2 - 1,
       y: anywhere ? Math.random() : 1.25,
-      z: Math.random(),                          // 0 远 .. 1 近
+      z: Math.random(),
       r: 0.6 + Math.random() * 2.1,
       vy: 0.006 + Math.random() * 0.019,
       vx: (Math.random() - 0.5) * 0.028,
@@ -236,6 +529,7 @@
 
     buildBG();
     buildScene();
+    restorePhotos();
   }
 
   function buildBG() {
@@ -244,7 +538,6 @@
     var g = bgCanvas.getContext("2d");
     g.setTransform(DPR, 0, 0, DPR, 0, 0);
 
-    // 夜空渐变
     var grd = g.createLinearGradient(0, 0, 0, H);
     grd.addColorStop(0.00, "#04060f");
     grd.addColorStop(0.42, "#071322");
@@ -253,7 +546,6 @@
     g.fillStyle = grd;
     g.fillRect(0, 0, W, H);
 
-    // 中央暖光雾
     var haze = g.createRadialGradient(W * 0.5, H * 0.52, 0, W * 0.5, H * 0.52, Math.max(W, H) * 0.62);
     haze.addColorStop(0, "rgba(40,110,80,0.30)");
     haze.addColorStop(0.45, "rgba(12,48,44,0.16)");
@@ -261,14 +553,12 @@
     g.fillStyle = haze;
     g.fillRect(0, 0, W, H);
 
-    // 暗角
     var vig = g.createRadialGradient(W * 0.5, H * 0.5, Math.min(W, H) * 0.32, W * 0.5, H * 0.5, Math.max(W, H) * 0.80);
     vig.addColorStop(0, "rgba(0,0,0,0)");
     vig.addColorStop(1, "rgba(0,0,0,0.72)");
     g.fillStyle = vig;
     g.fillRect(0, 0, W, H);
 
-    // 背景星点 / 光斑
     stars = [];
     var n = Math.round(W * H / 9000);
     for (var i = 0; i < n; i++) {
@@ -283,7 +573,6 @@
       stars.push({ x: x, y: y, r: r, a: a, ph: Math.random() * 6.28, sp: 0.3 + Math.random() });
     }
 
-    // 底部光池
     var pool = g.createRadialGradient(W * 0.5, H * 0.79, 0, W * 0.5, H * 0.79, Math.min(W, H) * 0.46);
     pool.addColorStop(0, "rgba(255,180,110,0.10)");
     pool.addColorStop(0.5, "rgba(90,150,120,0.05)");
@@ -292,7 +581,6 @@
     g.fillRect(0, 0, W, H);
   }
 
-  /* ---------- 投影 ---------- */
   function proj(x, y, z) {
     var p = FOCAL / (FOCAL - z);
     return { x: cx + x * p * S, y: cy - y * p * S, p: p };
@@ -304,13 +592,11 @@
     var pulse = 0.72 + 0.28 * Math.sin(time * 0.0016);
     var size = 0.125 * S * pulse;
 
-    // 光晕
     ctx.globalCompositeOperation = "lighter";
     ctx.globalAlpha = 0.55;
     var halo = size * 4.2;
     ctx.drawImage(SPR.gold, top.x - halo, top.y - halo, halo * 2, halo * 2);
 
-    // 长十字光芒
     ctx.globalAlpha = 0.45;
     var rayLen = size * 3.4 * (0.85 + 0.15 * Math.sin(time * 0.0011));
     var rays = [
@@ -321,10 +607,7 @@
     for (var i = 0; i < rays.length; i++) {
       var dx = rays[i][0], dy = rays[i][1];
       var len = rayLen * (i > 3 ? 0.55 : 1);
-      grd = ctx.createLinearGradient(
-        top.x, top.y,
-        top.x + dx * len, top.y + dy * len
-      );
+      grd = ctx.createLinearGradient(top.x, top.y, top.x + dx * len, top.y + dy * len);
       grd.addColorStop(0, "rgba(255,240,190,0.9)");
       grd.addColorStop(1, "rgba(255,190,90,0)");
       ctx.strokeStyle = grd;
@@ -335,7 +618,6 @@
       ctx.stroke();
     }
 
-    // 五角星本体
     ctx.globalAlpha = 1;
     ctx.save();
     ctx.translate(top.x, top.y);
@@ -445,7 +727,7 @@
       var p = FOCAL / (FOCAL - o.z * 0.72);
       var sx = cx + o.x * p * S;
       var sy = cy - o.y * p * S;
-      var depth = 0.55 + 0.45 * (o.z + 1) / 2;              // 远处暗、近处亮
+      var depth = 0.55 + 0.45 * (o.z + 1) / 2;
       var flick = 0.66 + 0.34 * Math.sin(tw * o.ts + o.tw);
       var alpha = o.al * depth * flick;
       var core = o.s * 0.88 * unit * p;
@@ -462,6 +744,50 @@
         ctx.fillStyle = "#ffffff";
         ctx.fill();
       }
+    }
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = 1;
+  }
+
+  /* ---------- 照片灯泡 ---------- */
+  function drawPhotos(time) {
+    var list = [];
+    for (var i = 0; i < photoNodes.length; i++) {
+      var n = photoNodes[i];
+      var a = n.ang + rot;
+      list.push({
+        node: n,
+        x: Math.cos(a) * n.r,
+        z: Math.sin(a) * n.r,
+        y: n.y
+      });
+    }
+    list.sort(function (p, q) { return p.z - q.z; });
+
+    for (var k = 0; k < list.length; k++) {
+      var it = list[k];
+      var n2 = it.node;
+      var p = FOCAL / (FOCAL - it.z * 0.72);
+      var sx = cx + it.x * p * S;
+      var sy = cy - it.y * p * S;
+      var dia = n2.d * p * S;
+      var depth = 0.62 + 0.38 * (it.z + 1) / 2;
+      var flick = 0.78 + 0.22 * Math.sin(time * 0.0012 + n2.tw);
+
+      // 记住投影参数，供点击命中使用
+      n2.sx = sx; n2.sy = sy; n2.dia = dia; n2.z = it.z;
+
+      // 背后的暖光
+      ctx.globalCompositeOperation = "lighter";
+      ctx.globalAlpha = Math.min(1, 0.30 * depth * flick);
+      var gr = dia * 1.25;
+      ctx.drawImage(SPR.gold, sx - gr, sy - gr, gr * 2, gr * 2);
+
+      // 照片本体
+      ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = Math.min(1, (0.88 + 0.12 * depth) * (0.95 + 0.05 * flick));
+      ctx.drawImage(n2.thumb, sx - dia / 2, sy - dia / 2, dia, dia);
+      ctx.globalAlpha = 1;
     }
     ctx.globalCompositeOperation = "source-over";
     ctx.globalAlpha = 1;
@@ -542,19 +868,21 @@
     var dt = Math.min(48, time - last);
     last = time;
 
-    // 自动旋转 + 拖拽惯性
-    rot += rotVel * dt + (dragging ? 0 : 0.00012 * dt);
-    if (!dragging) rotVel *= 0.995;
-    rotVel = Math.max(-0.0035, Math.min(0.0035, rotVel));
+    if (!paused) {
+      rot += rotVel * dt + (dragging ? 0 : 0.00012 * dt);
+      if (!dragging) rotVel *= 0.995;
+      rotVel = Math.max(-0.0035, Math.min(0.0035, rotVel));
+    } else {
+      rotVel *= 0.9;
+    }
 
     zoom += (zoomTarget - zoom) * 0.08;
     S = Math.min(W, H) * 0.262 * zoom;
-    // 背景
+
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = "source-over";
     ctx.drawImage(bgCanvas, 0, 0, W, H);
 
-    // 背景星点闪烁（少量提亮）
     ctx.globalCompositeOperation = "lighter";
     for (var i = 0; i < stars.length; i += 3) {
       var st = stars[i];
@@ -570,17 +898,17 @@
 
     drawCone();
     drawStrings();
-    drawSnow(dt, false);        // 树后 / 远处的雪
+    drawSnow(dt, false);
     drawPoints(time);
+    drawPhotos(time);
     drawStar(time);
-    drawSnow(dt, true);         // 树前 / 近处的雪
+    drawSnow(dt, true);
     drawBurst(dt);
 
     requestAnimationFrame(frame);
   }
 
   /* ---------- 交互 ---------- */
-  var zoomTarget = 1;
   var lastX = 0, moved = 0;
 
   cv.addEventListener("pointerdown", function (e) {
@@ -588,7 +916,7 @@
     moved = 0;
     lastX = e.clientX;
     cv.classList.add("dragging");
-    cv.setPointerCapture && cv.setPointerCapture(e.pointerId);
+    if (cv.setPointerCapture) cv.setPointerCapture(e.pointerId);
   });
 
   cv.addEventListener("pointermove", function (e) {
@@ -604,7 +932,26 @@
     if (!dragging) return;
     dragging = false;
     cv.classList.remove("dragging");
-    if (moved < 8) spawnBurst();
+    if (moved >= 8) return;
+
+    var rect = cv.getBoundingClientRect();
+    var mx = e.clientX - rect.left;
+    var my = e.clientY - rect.top;
+    var hit = null, best = 1e9;
+
+    for (var i = 0; i < photoNodes.length; i++) {
+      var n = photoNodes[i];
+      if (!n.dia || n.dia < 10) continue;
+      var dx2 = mx - n.sx, dy2 = my - n.sy;
+      var dist = Math.sqrt(dx2 * dx2 + dy2 * dy2);
+      if (dist < Math.max(n.dia * 0.5, 10) && dist < best) {
+        best = dist;
+        hit = n;
+      }
+    }
+
+    if (hit) openLightbox(hit);
+    else spawnBurst();
   });
 
   cv.addEventListener("pointercancel", function () {
@@ -614,13 +961,147 @@
 
   cv.addEventListener("wheel", function (e) {
     e.preventDefault();
-    zoomTarget += (e.deltaY > 0 ? -0.08 : 0.08);
-    zoomTarget = Math.max(0.72, Math.min(1.45, zoomTarget));
+    zoomTarget += (e.deltaY > 0 ? -0.09 : 0.09);
+    zoomTarget = Math.max(0.72, Math.min(2.0, zoomTarget));
   }, { passive: false });
 
   window.addEventListener("keydown", function (e) {
     if (e.code === "Space") { e.preventDefault(); spawnBurst(); }
+    if (e.key === "Escape") closeLightbox();
   });
+
+  /* ---------- 上传 / 存储 ---------- */
+  var STORAGE_KEY = "ctv176.photos.v1";
+  var fileInput = document.getElementById("fileInput");
+  var lb = document.getElementById("lightbox");
+  var lbImg = document.getElementById("lbImg");
+  var activeNode = null;
+  var nextSlot = 0;
+
+  function openLightbox(node) {
+    activeNode = node;
+    paused = true;
+    lbImg.src = node.thumb.toDataURL("image/jpeg", 0.85);
+    lb.classList.add("show");
+  }
+
+  function closeLightbox() {
+    lb.classList.remove("show");
+    activeNode = null;
+    paused = false;
+  }
+
+  document.getElementById("lbClose").addEventListener("click", closeLightbox);
+  lb.addEventListener("click", function (e) {
+    if (e.target === lb) closeLightbox();
+  });
+
+  document.getElementById("lbReplace").addEventListener("click", function () {
+    fileInput.dataset.target = String(photoNodes.indexOf(activeNode));
+    fileInput.click();
+  });
+
+  document.getElementById("uploadBtn").addEventListener("click", function () {
+    delete fileInput.dataset.target;
+    fileInput.click();
+  });
+
+  fileInput.addEventListener("change", function () {
+    var files = Array.prototype.slice.call(fileInput.files || []);
+    if (!files.length) return;
+
+    var targetIdx = fileInput.dataset.target;
+    var target = targetIdx !== undefined ? photoNodes[parseInt(targetIdx, 10)] : null;
+    files.forEach(function (file) {
+      var reader = new FileReader();
+      reader.onload = function () {
+        var im = new Image();
+        im.onload = function () {
+          var sq = squareCanvas(im, PHOTO_PX);
+          var masked = maskPhoto(sq, PHOTO_PX);
+          var srcUrl = sq.toDataURL("image/jpeg", 0.70);
+
+          var node, idx;
+          if (target) {
+            node = target;
+            idx = photoNodes.indexOf(node);
+            target = null;          // 单张指定：只用第一张
+          } else {
+            var picked = pickSlot();
+            node = picked.node;
+            idx = picked.idx;
+          }
+          node.thumb = masked;
+          node.user = true;
+          node._src = srcUrl;
+          userThumbs[idx] = masked;
+          userSrc[idx] = srcUrl;
+          savePhotos();
+          if (lb.classList.contains("show") && activeNode === node) {
+            lbImg.src = masked.toDataURL("image/jpeg", 0.85);
+          }
+        };
+        im.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    fileInput.value = "";
+    delete fileInput.dataset.target;
+  });
+
+  // 批量上传时优先填还没有照片的灯泡
+  function pickSlot() {
+    for (var i = 0; i < photoNodes.length; i++) {
+      var p = photoNodes[(nextSlot + i) % photoNodes.length];
+      if (!p.user) {
+        nextSlot = (nextSlot + i + 1) % photoNodes.length;
+        return { node: p, idx: photoNodes.indexOf(p) };
+      }
+    }
+    var p2 = photoNodes[nextSlot % photoNodes.length];
+    nextSlot = (nextSlot + 1) % photoNodes.length;
+    return { node: p2, idx: photoNodes.indexOf(p2) };
+  }
+
+  function savePhotos() {
+    try {
+      var data = {};
+      photoNodes.forEach(function (n, i) {
+        if (!n.user) return;
+        data[i] = userSrc[i] || n._src || "";
+      });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    } catch (err) { /* 超出配额时忽略 */ }
+  }
+
+  function restorePhotos() {
+    var raw = null;
+    try { raw = localStorage.getItem(STORAGE_KEY); } catch (err) { raw = null; }
+    if (!raw) return;
+
+    var data;
+    try { data = JSON.parse(raw); } catch (err) { return; }
+
+    Object.keys(data).forEach(function (k) {
+      var idx = parseInt(k, 10);
+      var url = data[k];
+      var node = photoNodes[idx];
+      if (!node || !url) return;
+
+      var im = new Image();
+      im.onload = function () {
+        var sq = squareCanvas(im, PHOTO_PX);
+        var masked = maskPhoto(sq, PHOTO_PX);
+        node.thumb = masked;
+        node.user = true;
+        node._src = url;
+        userThumbs[idx] = masked;
+        userSrc[idx] = url;
+      };
+      im.src = url;
+    });
+  }
 
   var rTimer = null;
   window.addEventListener("resize", function () {
